@@ -1,26 +1,23 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+:root { color-scheme: light; --ink:#17233c; --blue:#2447d1; --line:#d8deea; --green:#17794a; }
+body { background:#f3f5fa; color:var(--ink); font-family:var(--font-geist-sans), system-ui, sans-serif; }
+.wrap { max-width:640px; margin:0 auto; padding:24px 16px 64px; display:grid; gap:16px; }
+.wrap h1 { font-size:30px; font-weight:700; line-height:1.2; }
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:12px; }
+.head { border-top:6px solid var(--blue); }
+.field { width:100%; border:1px solid var(--line); border-radius:8px; padding:11px 12px; background:#fff; }
+.btn { background:var(--blue); color:#fff; border:2px solid var(--blue); border-radius:8px; padding:11px 18px; font-weight:600; cursor:pointer; text-align:center; }
+.btn.ghost { background:#fff; color:var(--blue); }
+.btn:disabled { opacity:.6; }
+.row { display:flex; gap:10px; align-items:center; }
+.between { justify-content:space-between; }
+.option { position:relative; display:flex; gap:10px; align-items:center; cursor:pointer; }
+.option > input[type=radio] { position:absolute; opacity:0; }
+.bubble { flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--blue); color:var(--blue); display:grid; place-items:center; font-weight:700; }
+input:checked + .bubble { background:var(--blue); color:#fff; }
+input:focus-visible + .bubble { outline:3px solid #f2b01e; }
+.tag { font-size:13px; padding:3px 10px; border-radius:99px; background:#eef0f5; }
+.tag.live { background:#e2f4ea; color:var(--green); }
+.score { font-size:64px; font-weight:800; color:var(--blue); }
+summary { cursor:pointer; font-weight:600; }
