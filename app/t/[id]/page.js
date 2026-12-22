@@ -1,66 +1,79 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useState } from 'react';
 
-const box = { border: '1px solid #888', borderRadius: 6, padding: 10 };
-const wrap = { maxWidth: 600, margin: '0 auto', padding: 16, display: 'grid', gap: 12 };
+const box = { border: '1px solid #888', borderRadius: 6, padding: 8 };
 
-export default function Page() {
-  return <Suspense fallback={<p>Loading…</p>}><Test /></Suspense>;
-}
+export default function Teacher() {
+  const [password, setPassword] = useState('');
+  const [tests, setTests] = useState(null);
+  const [message, setMessage] = useState('');
 
-function Test() {
-  const { id } = useParams();
-  const [test, setTest] = useState(null);
-  const [name, setName] = useState('');
-  const [answers, setAnswers] = useState([]);
-  const [result, setResult] = useState(null);
-  const [message, setMessage] = useState('Loading…');
-  const [sending, setSending] = useState(false);
-
-  useEffect(() => {
-    fetch(`/api/student?id=${id}`).then(async (res) => {
-      if (!res.ok) return setMessage('This test is not available.');
-      setTest(await res.json());
-      setMessage('');
-    });
-  }, [id]);
-
-  async function submit() {
-    if (!name.trim()) return setMessage('Enter your name first.');
-    setSending(true);
-    const res = await fetch('/api/student', {
-      method: 'POST',
-      body: JSON.stringify({ id, name, answers }),
-    });
-    setSending(false);
-    if (!res.ok) return setMessage('Could not submit. Try again.');
-    setResult(await res.json());
+  async function load() {
+    const res = await fetch('/api/teacher', { headers: { 'x-password': password } });
+    if (!res.ok) return setMessage('Could not log in');
+    setTests(await res.json());
+    setMessage('');
   }
 
-  if (!test) return <main style={wrap}>{message}</main>;
-  if (result) return <main style={wrap}><h1>Your score: {result.score} / {result.total}</h1></main>;
+  function change(t, edit) {
+    const copy = structuredClone(tests);
+    edit(copy[t]);
+    setTests(copy);
+  }
+
+  async function save(t, published) {
+    const res = await fetch('/api/teacher', {
+      method: 'PUT',
+      headers: { 'x-password': password },
+      body: JSON.stringify({ ...tests[t], published }),
+    });
+    if (!res.ok) return setMessage('Save failed');
+    change(t, (x) => { x.published = published; });
+    setMessage('Saved ✓');
+  }
 
   return (
-    <main style={wrap}>
-      <h1>{test.title}</h1>
-      <input style={box} placeholder="Your name" value={name}
-        onChange={(e) => setName(e.target.value)} />
-      {test.questions.map((q, i) => (
-        <div key={i} style={{ display: 'grid', gap: 6 }}>
-          <b>{i + 1}. {q.question}</b>
-          {q.options.map((option, o) => (
-            <label key={o} style={box}>
-              <input type="radio" name={`q${i}`}
-                onChange={() => setAnswers((a) => { const c = [...a]; c[i] = o; return c; })} /> {option}
-            </label>
-          ))}
-        </div>
+    <main style={{ maxWidth: 600, margin: '0 auto', padding: 16, display: 'grid', gap: 12 }}>
+      <h1>TestLink: Teacher</h1>
+      {!tests && (
+        <>
+          <input style={box} type="password" placeholder="Password"
+            value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button style={box} onClick={load}>Log in</button>
+        </>
+      )}
+      <p style={{ position: 'sticky', top: 0 }}>{message}</p>
+      {tests?.map((test, t) => (
+        <details key={test.id} style={box}>
+          <summary>{test.title} ({test.published ? 'Published' : 'Draft'})</summary>
+          <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+            <input style={box} value={test.title}
+              onChange={(e) => change(t, (x) => { x.title = e.target.value; })} />
+            {test.questions.map((q, i) => (
+              <div key={i} style={{ display: 'grid', gap: 4 }}>
+                <b>Question {i + 1}</b>
+                <input style={box} value={q.question}
+                  onChange={(e) => change(t, (x) => { x.questions[i].question = e.target.value; })} />
+                {q.options.map((option, o) => (
+                  <label key={o} style={{ display: 'flex', gap: 8 }}>
+                    <input type="radio" name={`${test.id}-${i}`} checked={q.answer === o}
+                      onChange={() => change(t, (x) => { x.questions[i].answer = o; })} />
+                    <input style={{ ...box, flex: 1 }} value={option}
+                      onChange={(e) => change(t, (x) => { x.questions[i].options[o] = e.target.value; })} />
+                  </label>
+                ))}
+              </div>
+            ))}
+            <button style={box} onClick={() => save(t, test.published)}>Save</button>
+            <button style={box} onClick={() => save(t, true)}>Publish</button>
+            {test.published && <p>Student link: /t/{test.id}</p>}
+            <b>Results ({test.attempts.length})</b>
+            {test.attempts.map((a, i) => (
+              <div key={i}>{a.name}: {a.score} / {a.total}</div>
+            ))}
+          </div>
+        </details>
       ))}
-      <button style={box} disabled={sending} onClick={submit}>
-        {sending ? 'Submitting…' : 'Submit'}
-      </button>
-      <p>{message}</p>
     </main>
   );
 }

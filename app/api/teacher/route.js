@@ -6,7 +6,10 @@ const allowed = (req) =>
 export async function GET(req) {
   if (!allowed(req)) return new Response('Wrong password', { status: 401 });
   const snap = await db().collection('tests').orderBy('createdAt', 'desc').get();
-  return Response.json(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  const all = (await db().collection('attempts').get()).docs.map((d) => d.data());
+  return Response.json(snap.docs.map((d) => ({
+    id: d.id, ...d.data(), attempts: all.filter((a) => a.testId === d.id),
+  })));
 }
 
 export async function PUT(req) {
