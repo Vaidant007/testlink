@@ -21,11 +21,17 @@ export async function POST(req) {
   if (!test || !name?.trim() || !Array.isArray(answers)) {
     return new Response('Bad request', { status: 400 });
   }
-  const score = test.questions.filter((q, i) => q.answer === answers[i]).length;
-  const total = test.questions.length;
+  const review = test.questions.map((q, i) => ({
+    question: q.question,
+    yours: q.options[answers[i]] ?? 'Not answered',
+    correct: q.options[q.answer],
+    right: q.answer === answers[i],
+  }));
+  const score = review.filter((r) => r.right).length;
+  const total = review.length;
   await db().collection('attempts').add({
     testId: id, name: name.trim(), answers, score, total,
     createdAt: new Date().toISOString(),
   });
-  return Response.json({ score, total });
+  return Response.json({ score, total, review });
 }

@@ -25,6 +25,8 @@ function Test() {
 
   async function submit() {
     if (!name.trim()) return setMessage('Enter your name at the top first.');
+    const left = test.questions.length - answers.filter((a) => a !== undefined).length;
+    if (left && !window.confirm(`${left} unanswered. Submit anyway?`)) return;
     setSending(true);
     const res = await fetch('/api/student', {
       method: 'POST',
@@ -42,6 +44,13 @@ function Test() {
         <p>Well done, {name}. Your score is</p>
         <p className="score">{result.score} / {result.total}</p>
       </div>
+      {result.review.map((r, i) => (
+        <div key={i} className="card" style={{ borderLeft: `6px solid ${r.right ? '#17794a' : '#d9485f'}` }}>
+          <b>{i + 1}. {r.question}</b>
+          <p>Your answer: {r.yours} {r.right ? '✓' : '✗'}</p>
+          {!r.right && <p>Correct answer: {r.correct}</p>}
+        </div>
+      ))}
     </main>
   );
 
