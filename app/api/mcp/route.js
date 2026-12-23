@@ -46,4 +46,12 @@ const handler = createMcpHandler((server) => {
   });
 });
 
-export { handler as GET, handler as POST };
+function guard(req) {
+  const key = new URL(req.url).searchParams.get('key');
+  if (!process.env.MCP_KEY || key !== process.env.MCP_KEY) {
+    return new Response('Wrong or missing key', { status: 403 });
+  }
+  return handler(req);
+}
+
+export { guard as GET, guard as POST };
